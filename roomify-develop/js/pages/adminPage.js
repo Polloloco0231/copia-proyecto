@@ -33,7 +33,7 @@ const AdminPage = {
   // ── Navegación entre secciones ─────────────────────────────────
   mostrarSeccion(seccion) {
     // Ocultar todas las secciones
-    const secciones = ['Dashboard', 'Habitaciones', 'Reservas', 'Usuarios'];
+    const secciones = ['Dashboard', 'Habitaciones', 'Reservas', 'Usuarios','Facturas'];
     secciones.forEach(s => {
       const el = document.getElementById(`seccion${s}`);
       if (el) el.style.display = 'none';
@@ -62,6 +62,7 @@ const AdminPage = {
     if (seccion === 'habitaciones') this.cargarTablaHabitaciones();
     if (seccion === 'reservas')     this.cargarTablaReservas();
     if (seccion === 'usuarios')     this.cargarTablaUsuarios();
+    if (seccion === 'facturas')     this.cargarTablaFactura();
   },
 
   // ── Toggle sidebar móvil ───────────────────────────────────────
@@ -399,6 +400,70 @@ const AdminPage = {
     );
   },
 
+  cargarTablaFactura(filtro = '') {
+    let facturas = facturasService.getAll() || [];
+
+    if (filtro) {
+      const f = filtro.toLowerCase();
+      facturas = facturas.filter(r =>
+        r.usuarioNombre?.toLowerCase().includes(f) ||
+        r.habitacionNombre?.toLowerCase().includes(f) ||
+        r.id?.toLowerCase().includes(f)
+      );
+    }
+
+    this._renderTablaFactura('tablaFactura', facturas, false);
+  },
+
+  _renderTablaFactura(tbodyId, reservas, compacto) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+
+    if (reservas.length === 0) {
+      const cols = compacto ? 7 : 9;
+      tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center; color:var(--color-gray); padding:var(--space-8);">No hay reservas registradas</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = reservas.map(r => {
+      const estadoBadge = r.estado === 'activa'
+        ? '<span class="badge badge--available">Activa</span>'
+        : '<span class="badge badge--unavailable">Cancelada</span>';
+
+      const acciones = r.estado === 'activa'
+        ? `<button class="btn btn--danger btn--sm"
+             onclick="AdminPage.cancelarReserva('${r.id}')">
+             Cancelar
+           </button>`
+        : '—';
+
+      if (compacto) {
+        return `
+          <tr>
+            <td style="font-size:var(--fs-xs); color:var(--color-gray);">${r.id}</td>
+            <td>${r.usuarioNombre || '—'}</td>
+            <td>${r.habitacionNombre || '—'}</td>
+            <td>${FechasUtils.formatearFecha(r.fechaInicio)}</td>
+            <td>${FechasUtils.formatearFecha(r.fechaFin)}</td>
+            <td>${estadoBadge}</td>
+            <td>${acciones}</td>
+          </tr>`;
+      }
+
+      return `
+        <tr>
+          <td style="font-size:var(--fs-xs); color:var(--color-gray);">${r.id}</td>
+          <td>${r.usuarioNombre || '—'}</td>
+          <td>${r.habitacionNombre || '—'}</td>
+          <td>${FechasUtils.formatearFecha(r.fechaInicio)}</td>
+          <td>${FechasUtils.formatearFecha(r.fechaFin)}</td>
+          <td>👥 ${r.personas}</td>
+          <td><strong>${FormatearPrecio.cops(r.total)}</strong></td>
+          <td>${estadoBadge}</td>
+          <td>${acciones}</td>
+        </tr>`;
+    }).join('');
+  },
   // ════════════════════════════════════════════════════════════════
   // USUARIOS
   // ════════════════════════════════════════════════════════════════
